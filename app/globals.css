@@ -1,0 +1,67 @@
+/* ── VAC lab. 공통 스타일 (가치형성요인 비교·권리분석과 동일) ── */
+:root {
+  --blue: #1565f5;
+  --blue-dark: #0f52d4;
+  --red: #e5383b;
+  --ink: #111827;
+  --ink-2: #374151;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --line-2: #eef0f3;
+  --bg: #f6f7f9;
+  --tint: #eef4ff;
+}
+body { -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+
+/* 상단 바 */
+header.topbar { display: flex; align-items: center; gap: 0; height: 62px; padding: 0 18px; border-bottom: 1px solid var(--line); background: #fff; position: relative; z-index: 20; }
+.topbar .logo-btn { border: 0; background: none; padding: 4px; margin-left: -4px; cursor: pointer; border-radius: 8px; display: flex; }
+.topbar .logo-btn:hover { background: #f1f4f9; }
+.topbar .divider { width: 1px; height: 26px; background: var(--line); margin: 0 20px 0 18px; display: block; }
+.topbar h1 { font-size: 20px; font-weight: 700; margin: 0; letter-spacing: -0.3px; }
+.topbar .company { margin-left: auto; font-size: 12px; font-weight: 400; color: #8b919a; letter-spacing: -0.1px; white-space: nowrap; }
+@media (max-width: 700px) {
+  header.topbar { padding: 0 12px; }
+  .topbar h1 { font-size: 15px; }
+  .topbar .divider { margin: 0 12px; }
+  .topbar .company { display: none; }
+}
+
+/* 사이드바·결과 영역 다듬기 */
+aside { border-right-color: var(--line); }
+.address-box { border-width: 1.5px; }
+.results-panel { border-color: var(--line); border-radius: 8px; }
+.transaction-table thead th, .criteria-table thead th { background: #fafbfc; color: var(--ink-2); }
+.secondary:hover:not(:disabled) { background: #f1f3f5; }
+
+/* ── 메뉴 드로워 (가치형성요인 비교와 공통) ── */
+.drawer-root { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
+.drawer-root.open { pointer-events: auto; }
+.drawer-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, .45); opacity: 0; transition: opacity .2s ease; }
+.drawer-root.open .drawer-backdrop { opacity: 1; }
+.drawer { position: absolute; top: 0; left: 0; bottom: 0; width: 340px; background: #fff; box-shadow: 8px 0 30px rgba(0,0,0,.12); transform: translateX(-100%); transition: transform .25s ease; display: flex; flex-direction: column; }
+.drawer-root.open .drawer { transform: none; }
+.drawer-root:not(.open) .drawer { box-shadow: none; visibility: hidden; transition: transform .25s ease, visibility 0s .25s; }
+.drawer-head { display: flex; align-items: center; gap: 12px; padding: 18px 18px 16px; border-bottom: 1px solid var(--line); }
+.drawer-company { font-weight: 700; font-size: 15px; }
+.drawer-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.drawer-close { margin-left: auto; width: 32px; height: 32px; border: 0; background: none; font-size: 24px; line-height: 1; color: var(--muted); cursor: pointer; border-radius: 6px; }
+.drawer-close:hover { background: #f3f4f6; }
+.drawer-list { list-style: none; margin: 0; padding: 10px; overflow: auto; }
+.drawer-item { display: flex; align-items: center; gap: 10px; padding: 13px 12px; border-radius: 8px; text-decoration: none; color: var(--ink); font-size: 14.5px; }
+a.drawer-item:hover { background: #f3f6fc; }
+.drawer-item.current { background: #eef4ff; }
+.drawer-item.current .drawer-title { color: var(--blue); font-weight: 700; }
+.drawer-item.disabled { color: #9ca3af; cursor: default; }
+.drawer-num { width: 18px; font-size: 12px; color: #9ca3af; text-align: right; }
+.drawer-tag { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 10px; flex: none; }
+.tag-부동산 { background: #f1f5f9; color: #475569; }
+.tag-토지 { background: #ecfdf3; color: #15803d; }
+.tag-건물 { background: #fef3e2; color: #b45309; }
+.drawer-item.disabled .drawer-tag { opacity: .6; }
+.drawer-title { flex: 1; }
+.drawer-badge { font-size: 11px; font-weight: 700; color: #fff; background: var(--blue); padding: 2px 7px; border-radius: 10px; }
+.drawer-soon { font-size: 11px; color: #9ca3af; }
+.drawer-arrow { color: #9ca3af; font-size: 15px; transition: transform .15s, color .15s; }
+a.drawer-item:hover .drawer-arrow { color: var(--blue); transform: translateX(3px); }
