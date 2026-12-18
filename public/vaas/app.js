@@ -198,6 +198,9 @@ async function regionSync(){
  if(!subject?.point){$('region-empty').hidden=false;legend('');status('');return}
  $('region-empty').hidden=true;
  try{await loadKakao()}catch(error){status(error.message);return}
+ /* 탭을 막 연 직후에는 지도 칸 크기가 아직 0일 수 있어 한 프레임 뒤에 맞춤 */
+ await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+ if(!visible()||!subject?.point)return;
  const center=new kakao.maps.LatLng(subject.point[0],subject.point[1]);
  if(!rmap){rmap=new kakao.maps.Map($('region-map'),{center,level:5});rmap.addControl(new kakao.maps.ZoomControl(),kakao.maps.ControlPosition.BOTTOMRIGHT);kakao.maps.event.addListener(rmap,'idle',()=>{const level=rmap.getLevel();if(level===zoomLevel)return;zoomLevel=level;if(cache?.layer==='standard'&&checkedLayer()==='standard'){clearLayer();render.standard(cache.items)}});kakao.maps.event.addListener(rmap,'click',()=>tip?.setMap(null));applyMode()}
  rmap.relayout();
@@ -288,5 +291,5 @@ async function loadLayer(){
  }catch(error){if(my===seq){lastKey='';cache=null;clearLayer();legend('');status(error.message)}}
 }
 document.querySelectorAll('input[name="region-layer"]').forEach(r=>r.addEventListener('change',()=>{lastKey='';loadLayer()}));
-new ResizeObserver(()=>{if(rmap&&visible())rmap.relayout()}).observe($('region-map'));
+let lastSize='';new ResizeObserver(entries=>{const box=entries[0].contentRect,size=Math.round(box.width)+'x'+Math.round(box.height);if(!rmap||!visible()||!box.width||!box.height||size===lastSize)return;const first=!lastSize||lastSize.startsWith('0x')||lastSize.endsWith('x0');lastSize=size;rmap.relayout();if(first&&subject?.point)fit()}).observe($('region-map'));
 })();
