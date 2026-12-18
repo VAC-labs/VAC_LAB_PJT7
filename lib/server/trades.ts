@@ -92,7 +92,7 @@ function toTrade(src: Source, r: Row, region: string, index: number): Trade | nu
       detail = { kind: "토지", name: "", use: s(r, "jimok", "지목"), zoning: s(r, "landUse", "용도지역"), area: null, landArea: num(s(r, "dealArea", "거래면적")), buildingArea: null };
       break;
     case "sh":
-      detail = { kind: "토지·건물", name: "", use: s(r, "houseType", "주택유형") || "단독다가구", zoning: "", area: null, landArea: num(s(r, "plottageAr", "대지면적")), buildingArea: num(s(r, "totalFloorAr", "연면적")) };
+      detail = { kind: "토지·건물", name: "", use: s(r, "houseType", "주택유형") || "단독다가구", zoning: s(r, "landUse", "용도지역"), area: null, landArea: num(s(r, "plottageAr", "대지면적")), buildingArea: num(s(r, "totalFloorAr", "연면적")) };
       break;
     default:
       // 집합건물의 건물면적 = 전유면적
@@ -102,7 +102,7 @@ function toTrade(src: Source, r: Row, region: string, index: number): Trade | nu
 }
 
 /** 한 달 치 거래 (해당 유형의 공개자료를 모두 합침) */
-export async function monthTrades(type: "unit" | "land", lawd: string, ym: string, region: string, dong: string) {
+export async function monthTrades(type: "unit" | "land", lawd: string, ym: string, region: string, dong: string, rawKeys = false) {
   const sources = SOURCES[type];
   const settled = await Promise.allSettled(sources.map((src) => callAll(`${BASE}/${src.path}`, { LAWD_CD: lawd, DEAL_YMD: ym }, src.label)));
   const items: Trade[] = [];
@@ -123,6 +123,7 @@ export async function monthTrades(type: "unit" | "land", lawd: string, ym: strin
     });
   });
   if (errors.length === sources.length) throw new Error(errors[0]);
+  if (rawKeys) return { items: [], warnings: [], raw: settled.map((r, i) => ({ source: sources[i].label, first: r.status === "fulfilled" ? r.value.items[0] ?? null : String((r as PromiseRejectedResult).reason) })) };
   for (const e of new Set(errors)) warnings.push(e);
   if (items.some((t) => !t.preciseAddress)) warnings.push("공개자료의 누락·가림 처리 항목은 추정해서 채우지 않습니다.");
   return { items, warnings };
