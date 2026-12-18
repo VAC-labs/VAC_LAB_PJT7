@@ -82,3 +82,9 @@ a.drawer-item:hover .drawer-arrow { color: var(--blue); transform: translateX(3p
 .criteria-help dd b { color: var(--blue); font-weight: 600; }
 .criteria-help ul { margin: 10px 0 0; padding-left: 15px; color: var(--muted); }
 .criteria-help li + li { margin-top: 2px; }
+
+/* 결과 영역 우측 상단 버튼 아이콘 */
+.result-actions .secondary { display: inline-flex; align-items: center; gap: 6px; }
+.result-actions .btn-icon { flex: none; color: var(--muted); }
+.result-actions .secondary:hover:not(:disabled) .btn-icon { color: var(--blue); }
+#export .btn-icon { color: #1d7a45; }
