@@ -25,6 +25,8 @@ const s = (r: Row, ...keys: string[]) => {
   return "";
 };
 const pad = (v: string) => v.padStart(2, "0");
+/** "제2종일반주거" → "제2종일반주거지역" (상업업무용 자료는 '지역'을 빼고 줌). 단독·다가구 공개 API에는 용도지역 항목 자체가 없음(2026-12-18 확인) */
+const withRegion = (z: string) => (z && !/(지역|구역|미지정|기타)$/.test(z) ? z + "지역" : z);
 
 export interface Trade {
   id: string;
@@ -89,20 +91,20 @@ function toTrade(src: Source, r: Row, region: string, index: number): Trade | nu
       detail = { kind: "오피스텔", name: s(r, "offiNm", "단지"), use: "오피스텔", zoning: "", area: num(s(r, "excluUseAr", "전용면적")), landArea: null, buildingArea: null };
       break;
     case "land":
-      detail = { kind: "토지", name: "", use: s(r, "jimok", "지목"), zoning: s(r, "landUse", "용도지역"), area: null, landArea: num(s(r, "dealArea", "거래면적")), buildingArea: null };
+      detail = { kind: "토지", name: "", use: s(r, "jimok", "지목"), zoning: withRegion(s(r, "landUse", "용도지역")), area: null, landArea: num(s(r, "dealArea", "거래면적")), buildingArea: null };
       break;
     case "sh":
-      detail = { kind: "토지·건물", name: "", use: s(r, "houseType", "주택유형") || "단독다가구", zoning: s(r, "landUse", "용도지역"), area: null, landArea: num(s(r, "plottageAr", "대지면적")), buildingArea: num(s(r, "totalFloorAr", "연면적")) };
+      detail = { kind: "토지·건물", name: "", use: s(r, "houseType", "주택유형") || "단독다가구", zoning: withRegion(s(r, "landUse", "용도지역")), area: null, landArea: num(s(r, "plottageAr", "대지면적")), buildingArea: num(s(r, "totalFloorAr", "연면적")) };
       break;
     default:
       // 집합건물의 건물면적 = 전유면적
-      detail = { kind: "상업업무", name: "", use: s(r, "buildingUse", "건물주용도"), zoning: s(r, "landUse", "용도지역"), area: src.only === "집합" ? num(s(r, "buildingAr", "건물면적")) : null, landArea: num(s(r, "plottageAr", "대지면적")), buildingArea: num(s(r, "buildingAr", "건물면적")) };
+      detail = { kind: "상업업무", name: "", use: s(r, "buildingUse", "건물주용도"), zoning: withRegion(s(r, "landUse", "용도지역")), area: src.only === "집합" ? num(s(r, "buildingAr", "건물면적")) : null, landArea: num(s(r, "plottageAr", "대지면적")), buildingArea: num(s(r, "buildingAr", "건물면적")) };
   }
   return { id: `${src.key}-${date}-${base.address}-${detail.area ?? detail.landArea ?? ""}-${base.floor ?? ""}-${base.amount ?? ""}-${index}`, ...base, ...detail };
 }
 
 /** 한 달 치 거래 (해당 유형의 공개자료를 모두 합침) */
-export async function monthTrades(type: "unit" | "land", lawd: string, ym: string, region: string, dong: string, rawKeys = false) {
+export async function monthTrades(type: "unit" | "land", lawd: string, ym: string, region: string, dong: string) {
   const sources = SOURCES[type];
   const settled = await Promise.allSettled(sources.map((src) => callAll(`${BASE}/${src.path}`, { LAWD_CD: lawd, DEAL_YMD: ym }, src.label)));
   const items: Trade[] = [];
@@ -123,7 +125,6 @@ export async function monthTrades(type: "unit" | "land", lawd: string, ym: strin
     });
   });
   if (errors.length === sources.length) throw new Error(errors[0]);
-  if (rawKeys) return { items: [], warnings: [], raw: settled.map((r, i) => ({ source: sources[i].label, first: r.status === "fulfilled" ? r.value.items[0] ?? null : String((r as PromiseRejectedResult).reason) })) };
   for (const e of new Set(errors)) warnings.push(e);
   if (items.some((t) => !t.preciseAddress)) warnings.push("공개자료의 누락·가림 처리 항목은 추정해서 채우지 않습니다.");
   return { items, warnings };
