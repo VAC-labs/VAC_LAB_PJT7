@@ -163,7 +163,7 @@ a.drawer-item:hover .drawer-arrow { color: var(--blue); transform: translateX(3p
 .wide-option.locked { color: var(--ink-2); }
 .wide-option.locked input { cursor: not-allowed; }
 /* 표준지: 본건과 용도지역·이용상황이 같으면 빨간 테두리 + 빨간 배경(투명도 90%) */
-.std-label.same { border-color: #e5383b; background: rgba(229, 56, 59, .1); }
+.std-label.same { border-color: #e5383b; background: linear-gradient(rgba(229, 56, 59, .1), rgba(229, 56, 59, .1)), #fff; }
 .std-label.same::after { border-top-color: #e5383b; }
 .std-dot.same { background: #e5383b; }
 
