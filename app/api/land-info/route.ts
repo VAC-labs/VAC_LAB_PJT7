@@ -8,10 +8,10 @@ type Row = Record<string, string | undefined>;
 export async function GET(req: Request) {
   const pnu = new URL(req.url).searchParams.get("pnu")?.trim() || "";
   if (!/^\d{19}$/.test(pnu)) return NextResponse.json({ error: "필지고유번호(PNU)가 올바르지 않습니다." }, { status: 400 });
-  const key = process.env.VWORLD_KEY;
+  const key = (process.env.VWORLD_KEY || "").replace(/["'\s]/g, "");
   if (!key) return NextResponse.json({ error: "브이월드 인증키(VWORLD_KEY)가 등록되지 않아 토지 기본정보를 불러오지 못했습니다. 직접 입력할 수 있습니다." }, { status: 503 });
   try {
-    const q = new URLSearchParams({ key, domain: process.env.VWORLD_DOMAIN || "", pnu, format: "json", numOfRows: "100", pageNo: "1" });
+    const q = new URLSearchParams({ key, domain: (process.env.VWORLD_DOMAIN || "").trim().replace(/^https?:\/\//, "").replace(/\/.*$/, ""), pnu, format: "json", numOfRows: "100", pageNo: "1" });
     const res = await fetch(`https://api.vworld.kr/ned/data/getLandCharacteristics?${q}`, { next: { revalidate: 86400 } });
     if (!res.ok) throw new Error(`브이월드 토지특성 조회 실패 (${res.status})`);
     const json = await res.json();

@@ -16,11 +16,12 @@ type Polygon = Ring[];
 export const MAX_KM2: Record<Layer, number> = { standard: 25, landprice: 2, zoning: 2, building: 2 };
 
 function key() {
-  const k = process.env.VWORLD_KEY;
+  // 붙여 넣을 때 섞인 공백·따옴표·줄바꿈 제거
+  const k = (process.env.VWORLD_KEY || "").replace(/["'\s]/g, "");
   if (!k) throw new Error("브이월드 인증키(VWORLD_KEY)가 등록되지 않았습니다.");
   return k;
 }
-const domain = () => process.env.VWORLD_DOMAIN || "";
+const domain = () => (process.env.VWORLD_DOMAIN || "").trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
 
 export function areaKm2(b: BBox) {
   const lat = ((b.minLat + b.maxLat) / 2) * (Math.PI / 180);
@@ -113,7 +114,11 @@ async function wfs(path: string, typename: string, b: BBox, depth = 0): Promise<
   try {
     json = JSON.parse(text);
   } catch {
-    const msg = text.match(/<(?:ows:)?ExceptionText>([\s\S]*?)<\//)?.[1] || text.match(/"text"\s*:\s*"([^"]+)"/)?.[1] || text.slice(0, 120);
+    const msg =
+      text.match(/<(?:ows:)?ExceptionText>([\s\S]*?)<\//)?.[1] ||
+      text.match(/<ServiceException[^>]*>([\s\S]*?)<\/ServiceException>/)?.[1]?.trim() ||
+      text.match(/"text"\s*:\s*"([^"]+)"/)?.[1] ||
+      text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160);
     throw new Error(`브이월드 ${typename}: ${msg}`);
   }
   const features = normalize(json.features ?? []);
