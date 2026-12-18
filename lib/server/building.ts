@@ -85,7 +85,8 @@ export async function unitDetail(pnu: string, dong: string, ho: string) {
     dong,
     ho,
     zoning,
-    use: clean(row?.mainPurpsCdNm) || clean(row?.etcPurps) || clean(title?.mainPurpsCdNm),
+    // 오피스텔은 주용도가 업무시설로 적혀 있어 기타용도에 오피스텔이 있으면 그것을 씀
+    use: /오피스텔/.test(clean(row?.etcPurps)) ? "오피스텔" : clean(row?.mainPurpsCdNm) || clean(row?.etcPurps) || clean(title?.mainPurpsCdNm),
     area: area ? Math.round(area * 100) / 100 : "",
     floor,
     approval: apr.length === 8 ? `${apr.slice(0, 4)}.${apr.slice(4, 6)}.${apr.slice(6, 8)}` : apr,

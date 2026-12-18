@@ -3,18 +3,20 @@ import { callAll, num, type Row } from "./datagokr";
 /** 국토교통부 실거래가 공개자료 (공공데이터포털) */
 const BASE = "https://apis.data.go.kr/1613000";
 
-type Source = { key: string; label: string; path: string };
+/** only: 상업업무용 자료 중 집합건물만(집합 유형) / 일반건물만(토건 유형) */
+type Source = { key: string; label: string; path: string; only?: "집합" | "일반" };
 
 export const SOURCES: Record<"unit" | "land", Source[]> = {
   unit: [
     { key: "apt", label: "아파트 매매", path: "RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade" },
     { key: "rh", label: "연립다세대 매매", path: "RTMSDataSvcRHTrade/getRTMSDataSvcRHTrade" },
     { key: "offi", label: "오피스텔 매매", path: "RTMSDataSvcOffiTrade/getRTMSDataSvcOffiTrade" },
+    { key: "nrg", label: "상업업무용 매매", path: "RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade", only: "집합" },
   ],
   land: [
     { key: "land", label: "토지 매매", path: "RTMSDataSvcLandTrade/getRTMSDataSvcLandTrade" },
     { key: "sh", label: "단독·다가구 매매", path: "RTMSDataSvcSHTrade/getRTMSDataSvcSHTrade" },
-    { key: "nrg", label: "상업업무용 매매", path: "RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade" },
+    { key: "nrg", label: "상업업무용 매매", path: "RTMSDataSvcNrgTrade/getRTMSDataSvcNrgTrade", only: "일반" },
   ],
 };
 
@@ -49,6 +51,11 @@ export interface Trade {
 function toTrade(src: Source, r: Row, region: string, index: number): Trade | null {
   // 해제된 거래 제외
   if (s(r, "cdealType", "해제여부") === "O") return null;
+  // 상업업무용: 집합건물(구분상가·지식산업센터 등)은 집합 유형에서, 일반건물은 토건 유형에서
+  if (src.only) {
+    const collective = /집합/.test(s(r, "buildingType", "유형"));
+    if ((src.only === "집합") !== collective) return null;
+  }
   const year = s(r, "dealYear", "년"), month = s(r, "dealMonth", "월"), day = s(r, "dealDay", "일");
   if (!year || !month || !day) return null;
   const umd = s(r, "umdNm", "법정동").replace(/\s+/g, " ");
@@ -88,7 +95,8 @@ function toTrade(src: Source, r: Row, region: string, index: number): Trade | nu
       detail = { kind: "토지·건물", name: "", use: s(r, "houseType", "주택유형") || "단독다가구", zoning: "", area: null, landArea: num(s(r, "plottageAr", "대지면적")), buildingArea: num(s(r, "totalFloorAr", "연면적")) };
       break;
     default:
-      detail = { kind: "상업업무", name: "", use: s(r, "buildingUse", "건물주용도"), zoning: s(r, "landUse", "용도지역"), area: null, landArea: num(s(r, "plottageAr", "대지면적")), buildingArea: num(s(r, "buildingAr", "건물면적")) };
+      // 집합건물의 건물면적 = 전유면적
+      detail = { kind: "상업업무", name: "", use: s(r, "buildingUse", "건물주용도"), zoning: s(r, "landUse", "용도지역"), area: src.only === "집합" ? num(s(r, "buildingAr", "건물면적")) : null, landArea: num(s(r, "plottageAr", "대지면적")), buildingArea: num(s(r, "buildingAr", "건물면적")) };
   }
   return { id: `${src.key}-${date}-${base.address}-${detail.area ?? detail.landArea ?? ""}-${base.floor ?? ""}-${base.amount ?? ""}-${index}`, ...base, ...detail };
 }
