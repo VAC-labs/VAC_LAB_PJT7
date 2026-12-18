@@ -65,3 +65,20 @@ a.drawer-item:hover { background: #f3f6fc; }
 .drawer-soon { font-size: 11px; color: #9ca3af; }
 .drawer-arrow { color: #9ca3af; font-size: 15px; transition: transform .15s, color .15s; }
 a.drawer-item:hover .drawer-arrow { color: var(--blue); transform: translateX(3px); }
+
+/* 검색 조건 설명 */
+.conditions { position: relative; }
+.heading-with-help { display: flex; align-items: center; gap: 6px; }
+.help-button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: #9ca3af; cursor: pointer; }
+.help-button:hover, .help-button[aria-expanded="true"] { color: var(--blue); background: var(--tint); }
+.criteria-help { position: absolute; top: 30px; left: 0; right: 0; z-index: 30; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 28px rgba(15, 23, 42, .14); padding: 14px 16px 12px; font-size: 12px; line-height: 1.6; color: var(--ink-2); max-height: calc(100dvh - 160px); overflow: auto; }
+.criteria-help-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.criteria-help-head strong { font-size: 13.5px; color: var(--ink); }
+.criteria-help-head button { width: 26px; height: 26px; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.criteria-help-head button:hover { background: #f3f4f6; }
+.criteria-help dl { margin: 0; display: grid; grid-template-columns: 74px minmax(0, 1fr); border-top: 1px solid var(--line-2); }
+.criteria-help dt, .criteria-help dd { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line-2); }
+.criteria-help dt { font-weight: 700; color: var(--ink); }
+.criteria-help dd b { color: var(--blue); font-weight: 600; }
+.criteria-help ul { margin: 10px 0 0; padding-left: 15px; color: var(--muted); }
+.criteria-help li + li { margin-top: 2px; }

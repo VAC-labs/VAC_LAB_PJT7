@@ -135,3 +135,30 @@ new ResizeObserver(entries=>{document.querySelector('.workspace').style.setPrope
 
 document.querySelectorAll('[data-map-mode]').forEach(button=>button.addEventListener('click',()=>setMapMode(button.dataset.mapMode)));
 
+
+/* 검색 조건 적용 방식 설명 (조건 제목 옆 아이콘) */
+(()=>{
+const helpText={
+unit:{items:[
+['용도지역','용도지역의 <b>대분류</b>(주거·상업·공업·녹지·관리·농림·자연환경보전)가 같은 거래. 예: 제2종일반주거 ↔ 제3종일반주거는 같은 주거지역으로 봅니다. 사례마다 건축물대장으로 용도지역을 확인하므로 조회 시간이 늘어납니다.'],
+['용도','<b>아파트 / 연립·다세대 / 오피스텔</b> 중 같은 유형의 거래. 대상이 공동주택이면 아파트와 연립·다세대를 모두 포함하고, 업무시설은 오피스텔로 봅니다.'],
+['전유면적','대상 전유면적 <b>±15㎡ 이내</b>의 거래.'],
+['층수','<b>지하층 / 1층 / 2층 이상</b> 구간이 같은 거래.'],
+['경과연수','<b>10년 미만 / 10~20년 / 20년 이상</b> 구간이 같은 거래. 거래 자료의 건축년도 기준입니다.']],
+notes:['대상 아파트는 공간 범위가 <b>동일 지번</b>으로, 연립·다세대와 오피스텔은 <b>동일 읍면동</b>으로 자동 설정됩니다.','대상이 아파트면 검색 후 목록에 <b>대상과 전유면적이 같은 거래</b>만 보이도록 표 필터가 걸립니다. 전유면적 열 제목을 눌러 해제할 수 있습니다.']},
+land:{items:[
+['용도지역','용도지역의 <b>대분류</b>(주거·상업·공업·녹지·관리·농림·자연환경보전)가 같은 거래.'],
+['이용상황','대상 값과 <b>글자가 같은</b> 거래. 토지 거래 자료에는 지목이 들어 있어, 대상에도 지목(대·전·답 등)을 입력해야 맞습니다.'],
+['도로접면','대상 값과 <b>글자가 같은</b> 거래.'],
+['형상','대상 값과 <b>글자가 같은</b> 거래.'],
+['공시지가','대상과 <b>금액이 같은</b> 거래.']],
+notes:['토지·단독다가구·상업업무용 공개자료는 지번 일부가 가려져 있어 위치를 확인하지 못한 거래는 반경 검색에서 빠집니다.']}};
+const common=['체크하지 않은 항목은 조건으로 쓰지 않습니다. 체크한 항목끼리는 <b>모두 만족</b>하는 거래만 남깁니다.','대상물건 정보 칸이 비어 있는 항목은 체크해도 적용되지 않으며, 이때는 대상과 <b>같은 읍면동</b>의 거래를 조회합니다.','공간 범위(반경·동일 읍면동·동일 지번)와 시간 범위는 항목 체크와 별도로 항상 적용됩니다.'];
+const panel=$('criteria-help'),button=$('criteria-help-button');
+function render(){const t=helpText[type];panel.innerHTML='<div class="criteria-help-head"><strong>검색 조건 적용 방식 · '+(type==='land'?'토건':'구분')+'</strong><button type="button" aria-label="설명 닫기">×</button></div><dl>'+t.items.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl><ul>'+[...common,...t.notes].map(x=>'<li>'+x+'</li>').join('')+'</ul>';panel.querySelector('.criteria-help-head button').addEventListener('click',()=>toggle(false))}
+function toggle(open){if(open)render();panel.hidden=!open;button.setAttribute('aria-expanded',String(open));if(!open&&panel.contains(document.activeElement))button.focus()}
+button.addEventListener('click',()=>toggle(panel.hidden));
+$('property-type').addEventListener('change',()=>{if(!panel.hidden)render()});
+document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!e.target.closest('#criteria-help,#criteria-help-button'))toggle(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)toggle(false)});
+})();
