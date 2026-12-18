@@ -113,12 +113,12 @@ function syncRanges(){$('radius').disabled=$('same-parcel').checked;const distan
 for(const id of ['radius','period','same-dong','same-parcel','all-time'])$(id).addEventListener('input',()=>{if(id==='same-dong'&&$('same-dong').checked)$('same-parcel').checked=false;if(id==='same-parcel'&&$('same-parcel').checked)$('same-dong').checked=false;syncRanges()});
 function closeMap(){closeChart();mapTooltip?.setMap(null);$('map-drawer').inert=true;document.querySelector('.workspace').classList.remove('map-open')}
 function clearResults(){setTableLoading(false);tableFilters={};tableSort={key:'distance',direction:1};closeColumnMenu();page=0;records=[];visible=[];selected.clear();closeMap();$('search-status').textContent='';$('result-summary').textContent='주소를 조회하고 검색조건을 설정해주세요.';renderTable()}
-$('property-type').addEventListener('change',()=>{type=$('property-type').value;generation++;const demo=isDemo;buildingUnits=[];buildingWarnings=[];$('unit-options').hidden=true;syncUnitMode();subject=null;isDemo=false;renderCriteria();clearResults();$('lookup-status').textContent='';if(demo)loadDemo()});
-$('address').addEventListener('input',()=>{generation++;buildingUnits=[];$('unit-options').hidden=true;subject=null;isDemo=false;renderCriteria();clearResults();$('lookup-status').textContent=''});
-$('lookup-form').addEventListener('submit',async event=>{event.preventDefault();const query=$('address').value.trim();if(!query)return;const current=++generation;buildingUnits=[];buildingWarnings=[];$('unit-options').hidden=true;subject=null;isDemo=false;renderCriteria();clearResults();$('lookup').disabled=true;$('lookup-status').textContent='주소와 대상 물건 정보를 조회하고 있습니다.';try{const data=await kakaoAddress(query);if(current!==generation)return;subject=data;subject.age=elapsedYears(subject.approval);renderCriteria();$('lookup-status').textContent=(data.warnings||[]).join(' ');$('result-summary').textContent=data.address||query;if(type==='unit')await loadBuildingRegister(current)}catch(error){if(current===generation)$('lookup-status').textContent=error.message}finally{$('lookup').disabled=false}});
+$('property-type').addEventListener('change',()=>{type=$('property-type').value;generation++;const demo=isDemo;buildingUnits=[];buildingWarnings=[];$('unit-options').hidden=true;syncUnitMode();subject=null;isDemo=false;renderCriteria();clearResults();$('lookup-status').textContent='';if(demo)loadDemo();globalThis.regionSync?.()});
+$('address').addEventListener('input',()=>{generation++;buildingUnits=[];$('unit-options').hidden=true;subject=null;isDemo=false;renderCriteria();clearResults();$('lookup-status').textContent='';globalThis.regionSync?.()});
+$('lookup-form').addEventListener('submit',async event=>{event.preventDefault();const query=$('address').value.trim();if(!query)return;const current=++generation;buildingUnits=[];buildingWarnings=[];$('unit-options').hidden=true;subject=null;isDemo=false;renderCriteria();clearResults();$('lookup').disabled=true;$('lookup-status').textContent='주소와 대상 물건 정보를 조회하고 있습니다.';try{const data=await kakaoAddress(query);if(current!==generation)return;subject=data;subject.age=elapsedYears(subject.approval);renderCriteria();$('lookup-status').textContent=(data.warnings||[]).join(' ');$('result-summary').textContent=data.address||query;globalThis.regionSync?.();if(type==='unit')await loadBuildingRegister(current)}catch(error){if(current===generation)$('lookup-status').textContent=error.message}finally{$('lookup').disabled=false}});
 $('select-conditions').addEventListener('click',()=>{document.querySelectorAll('[data-filter]').forEach(input=>input.checked=true)});
 function demoRows(kind){const base=[37.5449,127.056],months=[1,2,4,6,8,10,13,16,22,28,34,41,48,55,67,82,110];return months.flatMap((monthsAgo,index)=>Array.from({length:3},(_,j)=>{const n=index*3+j,date=new Date();date.setMonth(date.getMonth()-monthsAgo);date.setDate(5+j*7);const point=[base[0]+(n%9-4)*.0013,base[1]+(Math.floor(n/9)-2)*.002],distance=Math.round(haversine(base,point));const amount=kind==='land'?165000+n*7200:78000+n*1800,area=kind==='land'?142+(n%7)*18.4:[84.72,59.98,101.97][j];return {id:'demo-'+kind+'-'+n,date:date.toISOString().slice(0,10),address:'서울특별시 성동구 성수동2가 '+(n%7===0?'277-43':(280+n)+'-'+(j+1)),dong:n%5===0?'성수동1가':'성수동2가',name:['성수 리버뷰','성수 센트럴','성수 파크'][j],kind:kind==='land'?['토지','토지·건물','상업업무'][j]:['아파트','연립·다세대','오피스텔'][j],zoning:n%4===0?'제2종일반주거지역':'준공업지역',use:kind==='land'?['상업용','공업용','상업용'][j]:['아파트','연립·다세대','오피스텔'][j],road:['소로','중로','소로'][j],shape:['정방형','세장형','정방형'][j],officialPrice:n%4===0?5200000:4900000,landArea:kind==='land'?area:null,buildingArea:kind==='land'?area*2.4:null,area,floor:n%6===0?8:3+n%14,approval:'2010.06.15',age:elapsedYears('2010.06.15'),publicPrice:kind==='unit'?540000000+n*1000000:null,adjustment:1+(n%3-1)*.1,amount,unitPrice:Math.round(amount/area*10)/10,point,distance,source:'화면 기능 확인용 가상 예시'}}))}
-function loadDemo(){generation++;isDemo=true;subject={address:'서울특별시 성동구 성수동2가 277-43',parcel:normalizeParcel('277-43'),point:[37.5449,127.056],dong:'성수동2가',lawd:'11200',zoning:'준공업지역',use:type==='land'?'상업용':'아파트',road:'소로',shape:'정방형',officialPrice:4900000,area:84.72,floor:8,approval:'2010.06.15',age:elapsedYears('2010.06.15')};$('address').value=subject.address;records=demoRows(type);renderCriteria();applySpatialDefaults();$('lookup-status').textContent='예시 물건과 가상 거래 데이터입니다. 실제 거래 자료가 아닙니다.';runFilter()}
+function loadDemo(){generation++;isDemo=true;subject={address:'서울특별시 성동구 성수동2가 277-43',parcel:normalizeParcel('277-43'),point:[37.5449,127.056],dong:'성수동2가',lawd:'11200',zoning:'준공업지역',use:type==='land'?'상업용':'아파트',road:'소로',shape:'정방형',officialPrice:4900000,area:84.72,floor:8,approval:'2010.06.15',age:elapsedYears('2010.06.15')};$('address').value=subject.address;records=demoRows(type);renderCriteria();applySpatialDefaults();globalThis.regionSync?.();$('lookup-status').textContent='예시 물건과 가상 거래 데이터입니다. 실제 거래 자료가 아닙니다.';runFilter()}
 $('empty-demo').addEventListener('click',loadDemo);
 function runFilter(){if(type==='unit'&&useGroup(subject?.use)==='아파트'){tableSort={key:'date',direction:1};if(numeric(subject?.area)!==null)tableFilters.area=[formatValue({area:numeric(subject.area)},'area')];}if(fallbackDong())$('lookup-status').textContent='대상 정보가 없는 조건은 적용하지 않고, '+subject.dong+'의 거래를 조회합니다.';page=0;selected.clear();closeMap();visible=numberRows(applyTableFilters(filterRows(records)));renderTable();$('result-summary').textContent=(subject?.address||'')+' · '+$('radius-output').textContent+' · '+$('period-output').textContent;$('search-status').textContent='';if(!visible.length){$('empty-state').querySelector('h3').textContent='조건에 맞는 거래가 없습니다.';$('empty-state').querySelector('p').textContent='검색 범위와 기간을 넓히거나 체크한 조건을 조정해주세요.'}}
 function monthList(){const now=new Date(),start=new Date(now);if($('all-time').checked){start.setFullYear(2006);start.setMonth(0)}else start.setFullYear(start.getFullYear()-years[$('period').value]);const list=[];for(let date=new Date(now.getFullYear(),now.getMonth(),1);date>=new Date(start.getFullYear(),start.getMonth(),1);date.setMonth(date.getMonth()-1))list.push(String(date.getFullYear())+String(date.getMonth()+1).padStart(2,'0'));return list}
@@ -170,4 +170,108 @@ button.addEventListener('click',()=>toggle(panel.hidden));
 $('property-type').addEventListener('change',()=>{if(!panel.hidden)render()});
 document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!e.target.closest('#criteria-help,#criteria-help-button'))toggle(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)toggle(false)});
+})();
+
+/* ── 지역 분석 탭: 본건 중심 지도 + 표준지공시지가 / 개별공시지가 / 토지용도 / 건물용도 ── */
+(()=>{
+const TITLE={standard:'표준지공시지가',landprice:'개별공시지가',zoning:'토지용도',building:'건물용도'};
+/* 한 번에 조회할 수 있는 지도 면적(㎢). 개별공시지가·건물용도는 필지·건물 수가 많아 2㎢까지 */
+const MAX_KM2={standard:25,landprice:2,zoning:60,building:2};
+const PRICE_COLORS=['#fff4cc','#ffe08a','#ffc24d','#ff9a3d','#f26b38','#d9433a','#a3203a'];
+const ZONE_COLORS=[['제1종전용주거','#fff4b8'],['제2종전용주거','#ffeb8f'],['제1종일반주거','#ffdc6b'],['제2종일반주거','#ffc94a'],['제3종일반주거','#f8ab2d'],['준주거','#f28c28'],['중심상업','#c2185b'],['일반상업','#e84a6f'],['근린상업','#f27a94'],['유통상업','#f7a6b8'],['전용공업','#5b3fa8'],['일반공업','#8a74d0'],['준공업','#b9aae9'],['보전녹지','#2e8b57'],['생산녹지','#6fbf73'],['자연녹지','#a8d8a0'],['보전관리','#7fb77e'],['생산관리','#c5d86d'],['계획관리','#e6e29a'],['관리지역','#d8d8a0'],['농림','#b7d7a8'],['자연환경보전','#4f9da6'],['주거','#ffd25e'],['상업','#ec6a86'],['공업','#9b88dc'],['녹지','#8fcf8f']];
+const BUILDING={residential:['주거용','#f5b82e'],commercial:['상업용','#e8505b'],office:['업무용','#2f6fe4'],other:['그 외','#9aa3ad']};
+const ws=document.querySelector('.workspace');
+let rmap=null,mode='normal',baseOverlays=[],layerOverlays=[],tip=null,baseKey='',idleTimer=0,seq=0,lastKey='';
+const visible=()=>ws.classList.contains('region-mode');
+const checkedLayer=()=>document.querySelector('input[name="region-layer"]:checked')?.value||'';
+const radiusMeters=()=>radii[Number($('radius').value)];
+function status(text){const el=$('region-status');el.textContent=text||'';el.hidden=!text}
+function legend(html){const el=$('region-legend');el.innerHTML=html||'';el.hidden=!html}
+function setTab(region){ws.classList.toggle('region-mode',region);for(const [id,on] of [['tab-trades',!region],['tab-region',region]]){$(id).classList.toggle('active',on);$(id).setAttribute('aria-selected',String(on))}$('region-panel').hidden=!region;if(region){closeMap();closeColumnMenu();regionSync()}}
+$('tab-trades').addEventListener('click',()=>setTab(false));
+$('tab-region').addEventListener('click',()=>setTab(true));
+function areaKm2(b){const lat=(b[1]+b[3])/2*Math.PI/180;return (b[2]-b[0])*111.32*Math.cos(lat)*(b[3]-b[1])*110.57}
+function applyMode(){if(rmap)rmap.setMapTypeId(mode==='satellite'?kakao.maps.MapTypeId.HYBRID:kakao.maps.MapTypeId.ROADMAP);document.querySelectorAll('[data-region-mode]').forEach(b=>{const on=b.dataset.regionMode===mode;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))})}
+document.querySelectorAll('[data-region-mode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.regionMode;applyMode()}));
+async function regionSync(){
+ if(!visible())return;
+ if(!subject?.point){$('region-empty').hidden=false;legend('');status('');return}
+ $('region-empty').hidden=true;
+ try{await loadKakao()}catch(error){status(error.message);return}
+ const center=new kakao.maps.LatLng(subject.point[0],subject.point[1]);
+ if(!rmap){rmap=new kakao.maps.Map($('region-map'),{center,level:5});rmap.addControl(new kakao.maps.ZoomControl(),kakao.maps.ControlPosition.BOTTOMRIGHT);kakao.maps.event.addListener(rmap,'idle',()=>{clearTimeout(idleTimer);idleTimer=setTimeout(loadLayer,350)});kakao.maps.event.addListener(rmap,'click',()=>tip?.setMap(null));applyMode()}
+ rmap.relayout();
+ const key=subject.point.join(',')+'|'+radiusMeters();
+ if(key!==baseKey){baseKey=key;drawBase(center);fit()}else loadLayer();
+}
+globalThis.regionSync=()=>{if(visible())regionSync()};
+function fit(){const r=radiusMeters()*1.12,[lat,lng]=subject.point,dLat=r/111195,dLng=r/(111195*Math.cos(lat*Math.PI/180));rmap.setBounds(new kakao.maps.LatLngBounds(new kakao.maps.LatLng(lat-dLat,lng-dLng),new kakao.maps.LatLng(lat+dLat,lng+dLng)),16,16,16,16)}
+function drawBase(center){
+ baseOverlays.forEach(o=>o.setMap(null));baseOverlays=[];const r=radiusMeters();
+ const circle=new kakao.maps.Circle({center,radius:r,strokeWeight:2,strokeColor:'#1565f5',strokeOpacity:.9,strokeStyle:'solid',fillColor:'#1565f5',fillOpacity:.04,zIndex:50});circle.setMap(rmap);baseOverlays.push(circle);
+ const label=document.createElement('span');label.className='radius-label';label.textContent=r>=1000?r/1000+'km':r+'m';
+ const lo=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(subject.point[0]+r/111195,subject.point[1]),content:label,yAnchor:.5,zIndex:55});lo.setMap(rmap);baseOverlays.push(lo);
+ const pin=document.createElement('div');pin.className='region-subject';pin.textContent='본건';
+ const po=new kakao.maps.CustomOverlay({position:center,content:pin,yAnchor:.5,zIndex:60});po.setMap(rmap);baseOverlays.push(po);
+}
+function clearLayer(){layerOverlays.forEach(o=>o.setMap(null));layerOverlays=[];tip?.setMap(null)}
+function showTip(latLng,lines){tip?.setMap(null);const el=document.createElement('div');el.className='trade-tooltip';el.style.width='auto';el.style.padding='6px 10px';el.style.fontSize='12px';el.style.lineHeight='1.5';el.innerHTML=lines.filter(Boolean).map((t,i)=>i?'<div>'+t+'</div>':'<strong>'+t+'</strong>').join('');tip=new kakao.maps.CustomOverlay({position:latLng,content:el,yAnchor:1.15,zIndex:80});tip.setMap(rmap)}
+function addPolygons(polygons,fill,opacity,stroke,weight,info){
+ for(const polygon of polygons){
+  const path=polygon.map(ring=>{const pts=[];for(let i=0;i<ring.length;i+=2)pts.push(new kakao.maps.LatLng(ring[i],ring[i+1]));return pts});
+  const shape=new kakao.maps.Polygon({path:path.length>1?path:path[0],fillColor:fill,fillOpacity:opacity,strokeColor:stroke,strokeOpacity:.9,strokeWeight:weight,zIndex:1});
+  if(info)kakao.maps.event.addListener(shape,'click',e=>showTip(e.latLng,info()));
+  shape.setMap(rmap);layerOverlays.push(shape);
+ }
+}
+const won=n=>Number(n).toLocaleString('ko-KR');
+function shortWon(n){return n>=1e8?(n/1e8).toFixed(n>=1e9?0:1).replace(/\.0$/,'')+'억':n>=1e4?Math.round(n/1e4).toLocaleString('ko-KR')+'만':won(n)}
+const yearOf=items=>{const c={};items.forEach(i=>{if(i.year)c[i.year]=(c[i.year]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||''};
+const render={
+ standard(items){
+  for(const it of items){const el=document.createElement('div');el.className='std-label';el.innerHTML='<small></small><b></b>';el.querySelector('small').textContent=[String(it.zoning||'').replace(/지역$/,''),it.use].filter(Boolean).join(' · ');el.querySelector('b').textContent=won(it.price)+'원/㎡';el.title=(it.jibun||'')+(it.year?' · '+it.year+'년':'');const o=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(it.at[0],it.at[1]),content:el,yAnchor:1,zIndex:40});o.setMap(rmap);layerOverlays.push(o)}
+  legend('');
+ },
+ landprice(items){
+  const prices=items.map(i=>i.price).sort((a,b)=>a-b),n=PRICE_COLORS.length;
+  const breaks=Array.from({length:n-1},(_,k)=>prices[Math.min(prices.length-1,Math.floor(prices.length*(k+1)/n))]);
+  const cls=p=>{let k=0;while(k<breaks.length&&p>=breaks[k])k++;return k};
+  for(const it of items)addPolygons(it.polygons,PRICE_COLORS[cls(it.price)],.62,'#ffffff',.6,()=>[it.jibun||'개별공시지가',won(it.price)+'원/㎡'+(it.year?' ('+it.year+'년)':'')]);
+  const lows=[prices[0],...breaks];
+  legend('<div class="legend-title">개별공시지가 (원/㎡'+(yearOf(items)?', '+yearOf(items)+'년':'')+')</div><div class="legend-scale">'+PRICE_COLORS.map((c,k)=>'<div><i style="background:'+c+'"></i><b>'+shortWon(lows[k])+(k===n-1?'+':'')+'</b></div>').join('')+'</div>');
+ },
+ zoning(items){
+  const used=new Map();
+  const colorOf=name=>{const t=String(name).replace(/\s+/g,'');const hit=ZONE_COLORS.find(([k])=>t.includes(k));return hit?hit[1]:'#cfd4da'};
+  for(const it of items){const c=colorOf(it.name);used.set(String(it.name).replace(/\(.*\)/,''),c);addPolygons(it.polygons,c,.5,c,1,()=>[it.name])}
+  const order=name=>{const i=ZONE_COLORS.findIndex(([k])=>name.replace(/\s+/g,'').includes(k));return i<0?99:i};
+  legend('<div class="legend-title">토지용도 (용도지역)</div><div class="legend-items">'+[...used].sort((a,b)=>order(a[0])-order(b[0])).map(([name,c])=>'<span><i style="background:'+c+'"></i>'+name+'</span>').join('')+'</div>');
+ },
+ building(items){
+  const count={residential:0,commercial:0,office:0,other:0};
+  for(const it of items){const [label,c]=BUILDING[it.category]||BUILDING.other;count[it.category in count?it.category:'other']++;addPolygons(it.polygons,c,.75,c,1,()=>[label,it.use])}
+  legend('<div class="legend-title">건물용도</div><div class="legend-items">'+Object.entries(BUILDING).map(([k,[label,c]])=>'<span><i style="background:'+c+'"></i>'+label+' '+count[k].toLocaleString('ko-KR')+'</span>').join('')+'</div>');
+ }
+};
+async function loadLayer(){
+ if(!rmap||!visible())return;
+ const layer=checkedLayer();
+ if(!layer){seq++;lastKey='';clearLayer();legend('');status('');return}
+ const bounds=rmap.getBounds(),sw=bounds.getSouthWest(),ne=bounds.getNorthEast(),bbox=[sw.getLng(),sw.getLat(),ne.getLng(),ne.getLat()],area=areaKm2(bbox);
+ if(area>MAX_KM2[layer]){seq++;lastKey='';clearLayer();legend('');status(TITLE[layer]+'는 지도를 더 확대하면 표시됩니다. (현재 '+area.toFixed(1)+'㎢ · 최대 '+MAX_KM2[layer]+'㎢)');return}
+ const key=layer+'|'+bbox.map(v=>v.toFixed(5)).join(',');if(key===lastKey)return;lastKey=key;
+ const my=++seq;status(TITLE[layer]+' 불러오는 중…');
+ try{
+  const res=await fetch('/api/region?'+new URLSearchParams({layer,bbox:bbox.join(',')})),data=await res.json().catch(()=>({}));
+  if(my!==seq)return;
+  if(!res.ok)throw Error(data.error||TITLE[layer]+' 조회 실패');
+  clearLayer();
+  if(data.tooLarge){legend('');status(TITLE[layer]+'는 지도를 더 확대하면 표시됩니다.');return}
+  render[layer](data.items||[]);
+  status((data.items||[]).length?'':'이 범위에는 표시할 '+TITLE[layer]+' 자료가 없습니다.');
+ }catch(error){if(my===seq){lastKey='';clearLayer();legend('');status(error.message)}}
+}
+document.querySelectorAll('input[name="region-layer"]').forEach(r=>r.addEventListener('change',()=>{lastKey='';loadLayer()}));
+$('radius').addEventListener('input',()=>globalThis.regionSync());
+new ResizeObserver(()=>{if(rmap&&visible())rmap.relayout()}).observe($('region-map'));
 })();

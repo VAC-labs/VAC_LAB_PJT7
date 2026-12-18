@@ -21,6 +21,11 @@
 - `GET /api/config` — 카카오 JavaScript 키, 실거래가 조회 가능 여부
 - `GET /api/building-register?pnu=` — 동 목록 / `&dong=` 호 목록 / `&dong=&ho=` 용도지역·용도·전유면적·층·사용승인일
 - `GET /api/trade-zoning?pnu=` — 사례 필지 용도지역 (건축물대장 지역지구 → 없으면 브이월드)
+- `GET /api/region?layer=standard|landprice|zoning|building&bbox=minLng,minLat,maxLng,maxLat` — 지역 분석 지도 레이어 (브이월드)
+  - 표준지공시지가: NED WFS `getReferLandPriceWFS`(dt_d152) + `getReferLandPriceAttr`(용도지역·이용상황 이름)
+  - 개별공시지가: 2D 데이터 API `LP_PA_CBND_BUBUN`(jiga), 최대 2㎢
+  - 토지용도: 2D 데이터 API `LT_C_UQ111~114`(uname)
+  - 건물용도: NED WFS `getBldgisSpceWFS`(dt_d010) 주용도코드 → 주거용(01·02)·상업용(03·04·07·15·16)·업무용(14)·그 외, 최대 2㎢
 - `GET /api/trades?type=unit|land&lawd=&ym=&region=&dong=` — 한 달 치 매매 거래
   - 집합: 아파트 · 연립다세대 · 오피스텔 · 상업업무용(집합건물만). 대상 용도가 아파트·연립다세대·오피스텔이 아니면 상업업무용 거래와 비교
   - 토건: 토지 · 단독다가구 · 상업업무용(일반건물만)
@@ -32,7 +37,7 @@
 |---|---|
 | `DATA_GO_KR_KEY` | 공공데이터포털 일반 인증키(Decoding). 아래 서비스 활용신청 필요 |
 | `KAKAO_JS_KEY` | 카카오 JavaScript 키 (지도·주소 검색). 카카오 Developers 플랫폼 Web에 배포 도메인 등록 |
-| `VWORLD_KEY`, `VWORLD_DOMAIN` | 선택. 건물이 없는 필지의 용도지역 확인용 |
+| `VWORLD_KEY`, `VWORLD_DOMAIN` | 지역 분석 탭(표준지·개별공시지가·토지용도·건물용도)과 건물이 없는 필지의 용도지역 확인. `VWORLD_DOMAIN`은 인증키 발급 때 등록한 서비스 URL |
 | `LOGIN_URL` | 선택. 공통 로그인 사이트 주소 (비우면 menu.json 의 `login`) |
 
 공공데이터포털 활용신청 목록: 국토교통부_건축HUB_건축물대장정보, 국토교통부_아파트 매매 실거래가 자료,
