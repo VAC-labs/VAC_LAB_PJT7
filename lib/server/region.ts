@@ -69,6 +69,9 @@ function centroid(p: Polygon[]): [number, number] | null {
 }
 
 type Feature = { geometry: { type: string; coordinates: unknown } | null; properties: Record<string, unknown> };
+/** 속성 이름을 소문자로 통일 (WFS 가 대문자·접두어 붙은 이름으로 줄 때 대비) */
+const normalize = (fs: Feature[]): Feature[] =>
+  fs.map((f) => ({ geometry: f.geometry, properties: Object.fromEntries(Object.entries(f.properties || {}).map(([k, v]) => [k.replace(/^.*:/, "").toLowerCase(), v])) }));
 
 /** 2D 데이터 API (req/data) — BOX 범위, 1000건씩 페이지 */
 async function dataLayer(data: string, b: BBox, maxPages = 8): Promise<Feature[]> {
@@ -84,7 +87,7 @@ async function dataLayer(data: string, b: BBox, maxPages = 8): Promise<Feature[]
     const r = json?.response;
     if (r?.status === "NOT_FOUND") return { features: [] as Feature[], pages: 0 };
     if (r?.status !== "OK") throw new Error(`브이월드 ${data}: ${r?.error?.text || r?.status || "응답 오류"}`);
-    return { features: (r.result?.featureCollection?.features ?? []) as Feature[], pages: Number(r.page?.total || 1) };
+    return { features: normalize((r.result?.featureCollection?.features ?? []) as Feature[]), pages: Number(r.page?.total || 1) };
   };
   const first = await page(1);
   const all = [...first.features];
@@ -113,7 +116,7 @@ async function wfs(path: string, typename: string, b: BBox, depth = 0): Promise<
     const msg = text.match(/<(?:ows:)?ExceptionText>([\s\S]*?)<\//)?.[1] || text.match(/"text"\s*:\s*"([^"]+)"/)?.[1] || text.slice(0, 120);
     throw new Error(`브이월드 ${typename}: ${msg}`);
   }
-  const features = json.features ?? [];
+  const features = normalize(json.features ?? []);
   if (features.length < 1000 || depth >= 2) return features;
   const mx = (b.minLng + b.maxLng) / 2, my = (b.minLat + b.maxLat) / 2;
   const quads: BBox[] = [
