@@ -230,8 +230,20 @@ function shortWon(n){return n>=1e8?(n/1e8).toFixed(n>=1e9?0:1).replace(/\.0$/,''
 const yearOf=items=>{const c={};items.forEach(i=>{if(i.year)c[i.year]=(c[i.year]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]||''};
 const render={
  standard(items){
-  for(const it of items){const el=document.createElement('div');el.className='std-label';el.innerHTML='<small></small><b></b>';el.querySelector('small').textContent=[String(it.zoning||'').replace(/지역$/,''),it.use].filter(Boolean).join(' · ');el.querySelector('b').textContent=won(it.price)+'원/㎡';el.title=(it.jibun||'')+(it.year?' · '+it.year+'년':'');const o=new kakao.maps.CustomOverlay({position:new kakao.maps.LatLng(it.at[0],it.at[1]),content:el,yAnchor:1,zIndex:40});o.setMap(rmap);layerOverlays.push(o)}
-  legend('');
+  /* 겹치지 않는 라벨만 표시(본건에서 가까운 순), 나머지는 점으로 표시하고 누르면 정보 */
+  const proj=rmap.getProjection(),placed=[],W=136,H=40,[sl,sg]=subject.point;
+  const sorted=[...items].sort((a,b)=>((a.at[0]-sl)**2+(a.at[1]-sg)**2)-((b.at[0]-sl)**2+(b.at[1]-sg)**2));
+  let labels=0;
+  for(const it of sorted){
+   const pos=new kakao.maps.LatLng(it.at[0],it.at[1]),pt=proj.containerPointFromCoords(pos),box=[pt.x-W/2,pt.y-H-6,pt.x+W/2,pt.y];
+   const free=!placed.some(b=>box[0]<b[2]&&box[2]>b[0]&&box[1]<b[3]&&box[3]>b[1]);
+   const info=[it.jibun||'표준지',[String(it.zoning||''),it.use].filter(Boolean).join(' · '),won(it.price)+'원/㎡'+(it.year?' ('+it.year+'년)':'')];
+   let el;
+   if(free){placed.push(box);labels++;el=document.createElement('div');el.className='std-label';el.innerHTML='<small></small><b></b>';el.querySelector('small').textContent=[String(it.zoning||'').replace(/지역$/,''),it.use].filter(Boolean).join(' · ');el.querySelector('b').textContent=won(it.price)+'원/㎡';el.title=info.join(' / ')}
+   else{el=document.createElement('button');el.type='button';el.className='std-dot';el.setAttribute('aria-label',info.join(' '));el.addEventListener('click',e=>{e.stopPropagation();showTip(pos,info)})}
+   const o=new kakao.maps.CustomOverlay({position:pos,content:el,yAnchor:free?1:.5,zIndex:free?40:35,clickable:!free});o.setMap(rmap);layerOverlays.push(o);
+  }
+  legend(items.length>labels?'<div class="legend-title">표준지공시지가 '+items.length.toLocaleString('ko-KR')+'개</div><div class="legend-items"><span><i style="background:#fff;border:1.5px solid #1565f5"></i>라벨 '+labels+'개</span><span><i style="background:#1565f5;border-radius:50%;width:9px;height:9px"></i>겹치는 표준지 (눌러서 보기 · 확대하면 라벨)</span></div>':'');
  },
  landprice(items){
   const prices=items.map(i=>i.price).sort((a,b)=>a-b),n=PRICE_COLORS.length;
