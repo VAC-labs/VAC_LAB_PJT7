@@ -166,3 +166,14 @@ a.drawer-item:hover .drawer-arrow { color: var(--blue); transform: translateX(3p
 .std-label.same { border-color: #e5383b; background: rgba(229, 56, 59, .1); }
 .std-label.same::after { border-top-color: #e5383b; }
 .std-dot.same { background: #e5383b; }
+
+/* 지역 분석: 지도를 탭 영역까지 포함해 오른쪽 전체에 (탭은 지도 위에 떠 있음) */
+.workspace.region-mode { padding: 0; }
+.workspace.region-mode .result-heading { position: absolute; top: 14px; left: 16px; right: auto; z-index: 20; padding: 0; }
+.workspace.region-mode .result-title-line #result-summary { display: none; }
+.workspace.region-mode .view-tabs { background: rgba(233, 236, 241, .96); box-shadow: 0 4px 16px rgba(15, 23, 42, .16), inset 0 0 0 1px #e1e5eb; }
+.workspace.region-mode .region-panel { margin: 0; position: absolute; inset: 0; }
+.workspace.region-mode .region-stage { border: 0; border-radius: 0; }
+.workspace.region-mode .region-menu { top: 74px; left: 16px; }
+.workspace.region-mode .region-mode-buttons { top: 16px; right: 16px; }
+.workspace.region-mode .region-status { top: 74px; }
