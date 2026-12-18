@@ -1,4 +1,4 @@
-# 부동산 실거래가 분석 (VAC_LAB_PJT3)
+# 부동산 실거래가 분석 (VAC_LAB_PJT7)
 
 물건 유형(구분건물 / 토지·건물)과 주소, 공간·시간 범위로 실거래 사례를 조회하고
 목록·지도·산포도로 비교하고 엑셀로 내보내는 Next.js 웹앱입니다.
@@ -33,6 +33,7 @@
 | `DATA_GO_KR_KEY` | 공공데이터포털 일반 인증키(Decoding). 아래 서비스 활용신청 필요 |
 | `KAKAO_JS_KEY` | 카카오 JavaScript 키 (지도·주소 검색). 카카오 Developers 플랫폼 Web에 배포 도메인 등록 |
 | `VWORLD_KEY`, `VWORLD_DOMAIN` | 선택. 건물이 없는 필지의 용도지역 확인용 |
+| `LOGIN_URL` | 선택. 공통 로그인 사이트 주소 (비우면 menu.json 의 `login`) |
 
 공공데이터포털 활용신청 목록: 국토교통부_건축HUB_건축물대장정보, 국토교통부_아파트 매매 실거래가 자료,
 연립다세대 매매, 오피스텔 매매, 토지 매매, 단독/다가구 매매, 상업업무용 부동산 매매 실거래가 자료.
@@ -52,3 +53,9 @@ npm run dev
 로고를 누르면 `https://vac-lab-pjt-1.vercel.app/menu.json`의 메뉴가 열립니다.
 이 사이트는 제목 "실거래가 분석"으로 항상 "현재" 표시됩니다(`lib/menu.ts` SITE_TITLE).
 다른 사이트에서 이동하려면 VAC_LAB_PJT1 저장소 `public/menu.json`의 "실거래가 분석" `href`에 이 사이트 주소를 넣으세요.
+
+## 접속 보호
+
+VAC lab 공통 로그인(VAC_LAB_LOGIN)으로 보호됩니다. 쿠키가 없으면 로그인 사이트로 이동했다가 PIN 확인 후 `/api/auth/callback` 으로 돌아옵니다.
+관련 파일: `lib/sso.ts`, `middleware.ts`, `app/api/auth/callback/route.ts`.
+로그인 후 이 사이트로 돌아오려면 PJT1 `public/menu.json`의 "실거래가 분석" `href`에 이 사이트 주소가 등록되어 있어야 합니다.
