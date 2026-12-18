@@ -12,8 +12,10 @@ export type BBox = { minLng: number; minLat: number; maxLng: number; maxLat: num
 type Ring = number[];
 type Polygon = Ring[];
 
-/** 레이어별 최대 조회 면적(㎢). 2D 데이터 API 는 2㎢ 제한 */
-export const MAX_KM2: Record<Layer, number> = { standard: 25, landprice: 2, zoning: 2, building: 2 };
+/** 한 번에 받을 수 있는 최대 면적(㎢). 2D 데이터 API 는 요청 1건당 2㎢ 제한이라 그보다 크면 나눠서 조회 */
+export const MAX_KM2: Record<Layer, number> = { standard: 25, landprice: 6, zoning: 6, building: 6 };
+const TILE_KM2 = 1.9;
+export type Circle = { lat: number; lng: number; r: number };
 
 function key() {
   // 붙여 넣을 때 섞인 공백·따옴표·줄바꿈 제거
@@ -28,14 +30,46 @@ export function areaKm2(b: BBox) {
   return (b.maxLng - b.minLng) * 111.32 * Math.cos(lat) * (b.maxLat - b.minLat) * 110.57;
 }
 
-/** 가운데를 기준으로 면적이 limit 이하가 되도록 줄인 범위 */
-function shrink(b: BBox, limit: number): BBox {
-  const a = areaKm2(b);
-  if (a <= limit) return b;
-  const f = Math.sqrt(limit / a) * 0.98;
-  const cx = (b.minLng + b.maxLng) / 2, cy = (b.minLat + b.maxLat) / 2;
-  const hw = ((b.maxLng - b.minLng) / 2) * f, hh = ((b.maxLat - b.minLat) / 2) * f;
-  return { minLng: cx - hw, maxLng: cx + hw, minLat: cy - hh, maxLat: cy + hh };
+/** 면적이 TILE_KM2 이하가 되도록 n×n 으로 나눈 범위들 */
+function tiles(b: BBox): BBox[] {
+  const n = Math.max(1, Math.ceil(Math.sqrt(areaKm2(b) / TILE_KM2)));
+  const w = (b.maxLng - b.minLng) / n, h = (b.maxLat - b.minLat) / n, out: BBox[] = [];
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < n; j++) out.push({ minLng: b.minLng + w * i, maxLng: b.minLng + w * (i + 1), minLat: b.minLat + h * j, maxLat: b.minLat + h * (j + 1) });
+  return out;
+}
+async function dataLayerTiled(data: string, b: BBox, maxPages = 8) {
+  return (await Promise.all(tiles(b).map((t) => dataLayer(data, t, maxPages)))).flat();
+}
+
+/* 반경 안 판정 */
+function meters(lat1: number, lng1: number, lat2: number, lng2: number) {
+  const p = Math.PI / 180, x = (lng2 - lng1) * p * Math.cos(((lat1 + lat2) / 2) * p), y = (lat2 - lat1) * p;
+  return Math.sqrt(x * x + y * y) * 6371008.8;
+}
+function inRing(lat: number, lng: number, ring: Ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+    const yi = ring[i], xi = ring[i + 1], yj = ring[j], xj = ring[j + 1];
+    if (yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+/** 필지·건물: 도형 중심이 반경 안 / 용도지역: 꼭짓점 하나라도 반경 안이거나 본건이 구역 안 */
+function centerInside(p: Polygon[], c?: Circle) {
+  if (!c) return true;
+  const at = centroid(p);
+  return !!at && meters(c.lat, c.lng, at[0], at[1]) <= c.r;
+}
+function touches(p: Polygon[], c?: Circle) {
+  if (!c) return true;
+  for (const poly of p) {
+    const ring = poly[0];
+    if (!ring) continue;
+    if (inRing(c.lat, c.lng, ring)) return true;
+    for (let i = 0; i < ring.length; i += 2) if (meters(c.lat, c.lng, ring[i], ring[i + 1]) <= c.r) return true;
+  }
+  return false;
 }
 
 const r6 = (n: number) => Math.round(n * 1e6) / 1e6;
@@ -168,7 +202,7 @@ async function standardNames(ldCode: string, year: string) {
   const rows = fieldRows(await res.json().catch(() => null));
   return new Map(rows.map((r) => [str(r.pnu), { zoning: str(r.prposAreaNm1), use: str(r.ladUseSittnNm) }]));
 }
-async function standard(b: BBox) {
+async function standard(b: BBox, c?: Circle) {
   const feats = dedupe(await wfs("getReferLandPriceWFS", "dt_d152", b), (f) => str(f.properties.pnu));
   const items = feats
     .map((f) => {
@@ -176,7 +210,7 @@ async function standard(b: BBox) {
       const at = centroid(toPolygons(f.geometry));
       return at && { pnu: str(p.pnu), at, price: num(p.pblntf_pclnd), year: str(p.pblntf_pclnd_stdr_year), jibun: str(p.lnm_lndcgr_smbol), zoningCode: str(p.prpos_area), useCode: str(p.lad_use_sittn) };
     })
-    .filter((x): x is NonNullable<typeof x> => !!x && !!x.price);
+    .filter((x): x is NonNullable<typeof x> => !!x && !!x.price && (!c || meters(c.lat, c.lng, x.at[0], x.at[1]) <= c.r));
   // 용도지역·이용상황 이름은 법정동별 속성조회로 채움
   const groups = new Map<string, string>();
   for (const it of items) if (it.pnu.length >= 10) groups.set(it.pnu.slice(0, 10), it.year || String(new Date().getFullYear()));
@@ -193,21 +227,23 @@ async function standard(b: BBox) {
 }
 
 /* ── 개별공시지가 ── */
-async function landprice(b: BBox) {
-  const feats = dedupe(await dataLayer("LP_PA_CBND_BUBUN", b), (f) => str(f.properties.pnu));
+async function landprice(b: BBox, c?: Circle) {
+  const feats = dedupe(await dataLayerTiled("LP_PA_CBND_BUBUN", b), (f) => str(f.properties.pnu));
   return feats
     .map((f) => ({ polygons: toPolygons(f.geometry), price: num(f.properties.jiga), year: str(f.properties.gosi_year), jibun: str(f.properties.jibun) }))
-    .filter((x) => x.polygons.length && x.price && x.price > 0);
+    .filter((x) => x.polygons.length && x.price && x.price > 0 && centerInside(x.polygons, c));
 }
 
 /* ── 용도지역 ── */
-async function zoning(b: BBox) {
+async function zoning(b: BBox, c?: Circle) {
   const layers = ["LT_C_UQ111", "LT_C_UQ112", "LT_C_UQ113", "LT_C_UQ114"];
-  const settled = await Promise.allSettled(layers.map((l) => dataLayer(l, b, 3)));
+  const settled = await Promise.allSettled(layers.map((l) => dataLayerTiled(l, b, 3)));
   const errors = settled.filter((s) => s.status === "rejected").map((s) => (s as PromiseRejectedResult).reason as Error);
   if (errors.length === layers.length) throw errors[0];
   const feats = settled.flatMap((s) => (s.status === "fulfilled" ? s.value : []));
-  return feats.map((f) => ({ polygons: toPolygons(f.geometry), name: str(f.properties.uname) })).filter((x) => x.polygons.length && x.name);
+  const items = feats.map((f) => ({ polygons: toPolygons(f.geometry), name: str(f.properties.uname) })).filter((x) => x.polygons.length && x.name && touches(x.polygons, c));
+  // 나눠 조회한 칸끼리 겹친 같은 구역 제거
+  return dedupe(items, (x) => x.name + ":" + x.polygons[0][0].slice(0, 6).join(","));
 }
 
 /* ── 건물용도 ── */
@@ -226,20 +262,20 @@ const USE_NAMES: Record<string, string> = {
   "21": "동물및식물관련시설", "22": "자원순환관련시설", "23": "교정및군사시설", "24": "방송통신시설", "25": "발전시설", "26": "묘지관련시설",
   "27": "관광휴게시설", "28": "장례시설", "29": "야영장시설",
 };
-async function building(b: BBox) {
+async function building(b: BBox, c?: Circle) {
   const feats = dedupe(await wfs("getBldgisSpceWFS", "dt_d010", b), (f) => str(f.properties.gis_idntfc_no) || str(f.properties.src_objectid));
   return feats
     .map((f) => {
       const code = str(f.properties.buld_prpos_code);
       return { polygons: toPolygons(f.geometry), category: buildingCategory(code), use: USE_NAMES[code.slice(0, 2)] || "" };
     })
-    .filter((x) => x.polygons.length);
+    .filter((x) => x.polygons.length && centerInside(x.polygons, c));
 }
 
-export async function regionLayer(layer: Layer, b: BBox) {
-  const box = layer === "zoning" ? shrink(b, 1.95) : b;
-  if (areaKm2(box) > MAX_KM2[layer]) return { tooLarge: true, items: [] };
+/** c 가 있으면 반경 안의 자료만 */
+export async function regionLayer(layer: Layer, b: BBox, c?: Circle) {
+  if (areaKm2(b) > MAX_KM2[layer]) return { tooLarge: true, items: [] };
   const items =
-    layer === "standard" ? await standard(box) : layer === "landprice" ? await landprice(box) : layer === "zoning" ? await zoning(box) : await building(box);
+    layer === "standard" ? await standard(b, c) : layer === "landprice" ? await landprice(b, c) : layer === "zoning" ? await zoning(b, c) : await building(b, c);
   return { tooLarge: false, items };
 }
